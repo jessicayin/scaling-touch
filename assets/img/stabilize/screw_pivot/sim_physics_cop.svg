@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="40pt" height="24pt" viewBox="0 0 40 24" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 24 
+L 40 24 
+L 40 0 
+L 0 0 
+L 0 24 
+z
+" style="fill: none"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 4 24 
+L 36 24 
+Q 40 24 40 20 
+L 40 4 
+Q 40 0 36 0 
+L 4 0 
+Q 0 0 0 4 
+L 0 20 
+Q 0 24 4 24 
+z
+" clip-path="url(#pab60878baf)" style="fill: #0f1720"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 20 16.8875 
+C 21.29618 16.8875 22.539447 16.372522 23.455984 15.455984 
+C 24.372522 14.539447 24.8875 13.29618 24.8875 12 
+C 24.8875 10.70382 24.372522 9.460553 23.455984 8.544016 
+C 22.539447 7.627478 21.29618 7.1125 20 7.1125 
+C 18.70382 7.1125 17.460553 7.627478 16.544016 8.544016 
+C 15.627478 9.460553 15.1125 10.70382 15.1125 12 
+C 15.1125 13.29618 15.627478 14.539447 16.544016 15.455984 
+C 17.460553 16.372522 18.70382 16.8875 20 16.8875 
+z
+" clip-path="url(#pab60878baf)" style="fill: #35e0f0; stroke: #000000; stroke-opacity: 0.5; stroke-width: 4.6"/>
+    <path d="M 20 16.8875 
+C 21.29618 16.8875 22.539447 16.372522 23.455984 15.455984 
+C 24.372522 14.539447 24.8875 13.29618 24.8875 12 
+C 24.8875 10.70382 24.372522 9.460553 23.455984 8.544016 
+C 22.539447 7.627478 21.29618 7.1125 20 7.1125 
+C 18.70382 7.1125 17.460553 7.627478 16.544016 8.544016 
+C 15.627478 9.460553 15.1125 10.70382 15.1125 12 
+C 15.1125 13.29618 15.627478 14.539447 16.544016 15.455984 
+C 17.460553 16.372522 18.70382 16.8875 20 16.8875 
+z
+" clip-path="url(#pab60878baf)" style="fill: #35e0f0; stroke: #ffffff; stroke-width: 1.6"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pab60878baf">
+   <rect x="0" y="0" width="40" height="24"/>
+  </clipPath>
+ </defs>
+</svg>

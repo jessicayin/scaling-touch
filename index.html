@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Scaling touch for robot dexterity through simulation</title>
+  <meta name="description" content="Simulated touch must agree with both the physics and the real sensor. Our tactile simulation reads force and touch from one hydroelastic contact in Newton, calibrated against measured force.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Public+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css?v=15">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <nav aria-label="Sections">
+      <a href="#link">Unified model</a>
+      <a href="#missing">Examples</a>
+      <a href="#results">Results</a>
+      <a href="#contact">How it works</a>
+      <a href="#calibration">Calibration</a>
+      <a href="#use">Use it</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <article class="post">
+      <header class="post-head" id="top">
+        <h1>Scaling touch for robot dexterity through simulation</h1>
+        <p class="post-lede">Touch is essential for dexterous manipulation but challenging to scale in the real world. We present our vision for what we must get right across simulation and hardware to make touch a first-class modality for robot learning.</p>
+        <div class="byline">
+          <ul class="orgs" aria-label="A collaboration between NVIDIA and Sharpa, built on Newton">
+            <li><span class="org"><img src="assets/logos/nvidia-horizontal.svg?v=1" alt="NVIDIA" class="org-nvidia"></span></li>
+            <li class="collab-x" aria-hidden="true">&times;</li>
+            <li><a href="https://www.sharpa.com/" title="Sharpa"><img src="assets/logos/sharpa.svg" alt="Sharpa" class="org-sharpa"></a></li>
+            <li class="org-sep" aria-hidden="true"></li>
+            <li class="org-built"><span>Built on</span><a href="https://newton-physics.github.io/newton/" title="Newton physics engine"><img src="assets/logos/newton.png" alt="Newton" class="org-newton"></a></li>
+          </ul>
+          <div class="authors">
+            <div class="contributors">
+              <dl class="team-list">
+                <dt>Leads</dt><dd>Jessica Yin<sup>1</sup>, Lei Su<sup>2</sup> <span class="affil"><sup>1</sup>NVIDIA &nbsp;<sup>2</sup>Sharpa</span></dd>
+                <dt class="team-org">NVIDIA</dt><dd class="team-org-gap"></dd>
+                <dt class="team-sub">Dex</dt><dd>Jayjun Lee, Nicholas Blauch, Patrick Yin, Asif Rana, Sam Mady, Mohak Bhardwaj, Nathan Ratliff, Karl Van Wyk, Ankur Handa</dd>
+                <dt class="team-sub">Newton</dt><dd>Miguel Zamora, Tobias Widmer, Eric Heiden, Chris Amevor, Juana Du, Viktor Reutskyy, Alain Denzler, Jan Carius, Miles Macklin</dd>
+                <dt class="team-sub">Isaac Lab</dt><dd>Octi Zhang, Elle Miller, Kelly Guo, Gavriel State</dd>
+                <dt class="team-org">Sharpa</dt><dd>Yan Wu, Yuanyang Qi, Jialong Gao, Yi Zhou, Kaifeng Zhang</dd>
+              </dl>
+            </div>
+          </div>
+          <div class="links">
+            <a class="btn" href="#use">Use it in Newton</a>
+            <a class="btn" aria-disabled="true">Paper (soon)</a>
+          </div>
+        </div>
+      </header>
+
+      <figure class="wide overview" id="overview">
+        <svg class="overview-svg" viewBox="0 0 1533 490" role="img" aria-labelledby="ov-title ov-desc">
+          <title id="ov-title">Three ingredients of tactile simulation</title>
+          <desc id="ov-desc">Calibration against force measured on the real sensor, a unified sim physics and tactile model, and consistent sensor manufacturing. In the unified model, a section through the fingertip and a ball shows each body's pressure field; the sim physics (the force on the hand and object) and the tactile signal (the deformation map) are both read from the same pressure-balanced contact isosurface, so they agree. Consistent manufacturing lets one calibration cover every unit.</desc>
+          <defs>
+            <radialGradient id="ov-surf-grad">
+              <stop offset="0" stop-color="#FCE7B0" stop-opacity=".95"/>
+              <stop offset=".45" stop-color="#F2A33A" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#F2A33A" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <text class="ov-label" x="150" y="30" text-anchor="middle">Large-scale</text>
+          <text class="ov-label" x="150" y="56" text-anchor="middle">sensor calibration</text>
+          <text class="ov-label" x="753" y="56" text-anchor="middle">Unified sim physics and tactile model</text>
+          <text class="ov-label" x="1370" y="30" text-anchor="middle">Robot-to-robot</text>
+          <text class="ov-label" x="1370" y="56" text-anchor="middle">sensor consistency</text>
+          <text class="ov-plus" x="326" y="278" text-anchor="middle">+</text>
+          <text class="ov-plus" x="1180" y="278" text-anchor="middle">+</text>
+
+          <g class="ov-rig">
+            <image class="ov-render ov-rig-img" href="assets/img/calib/rig_36.webp?v=2" x="5.5" y="48" width="300" height="439"/>
+          </g>
+
+          <g class="ov-unified" transform="translate(91 40)">
+            <g class="ov-contact">
+              <image class="ov-render ov-contact-img" href="assets/img/overview/anim/frame_contact_00.webp?v=2" x="372" y="24" width="258" height="420"/>
+            </g>
+            <g class="ov-fields">
+              <text class="ov-sub ov-fields-t" x="362" y="226" text-anchor="end">pressure</text>
+              <text class="ov-sub ov-fields-t" x="362" y="248" text-anchor="end">fields</text>
+              <path class="ov-fields-l" d="M368 222 L398 178"/>
+              <path class="ov-fields-l" d="M368 244 L444 300"/>
+              <circle class="ov-fields-d" cx="398" cy="178" r="3"/>
+              <circle class="ov-fields-d" cx="444" cy="300" r="3"/>
+            </g>
+
+            <ellipse class="ov-surf-glow" cx="478" cy="221" rx="30" ry="9"/>
+            <circle class="ov-pulse" cx="478" cy="222" r="10"/>
+            <path class="ov-leader ov-draw" pathLength="1" d="M483 219 C550 198 620 150 700 150"/>
+            <path class="ov-leader ov-draw" pathLength="1" d="M483 225 C550 246 620 352 700 352"/>
+            <circle class="ov-dot" cx="478" cy="222" r="4.5"/>
+
+            <g class="ov-touch">
+              <image class="ov-render ov-touch-img" href="assets/img/overview/anim/touch_00.webp?v=2" x="684" y="56" width="182" height="182"/>
+              <text class="ov-label" x="852" y="146">Tactile signals</text>
+              <text class="ov-sub" x="852" y="174">deformation map</text>
+            </g>
+            <g class="ov-phys">
+              <g class="ov-ftile" transform="translate(704 291) scale(2)">
+                <rect class="ov-ftile-bg" x="0" y="0" width="62" height="62" rx="8"/>
+                <line class="ov-fline ov-f-up" x1="31" y1="27" x2="31" y2="27"/>
+                <path class="ov-fhead ov-fh-up" d="M-6 0 L6 0 L0 -8 z" transform="translate(31 27)"/>
+                <line class="ov-fline ov-f-down" x1="31" y1="35" x2="31" y2="35"/>
+                <path class="ov-fhead ov-fh-down" d="M-6 0 L6 0 L0 8 z" transform="translate(31 35)"/>
+              </g>
+              <text class="ov-label" x="852" y="346">Sim physics</text>
+              <text class="ov-sub" x="852" y="375">solver force on</text>
+              <text class="ov-sub" x="852" y="401">hand and object</text>
+            </g>
+            <path class="ov-leader ov-draw ov-draw-late" pathLength="1" d="M700 150 L700 352"/>
+            <g class="ov-agree-g">
+              <text class="ov-agree ov-agree-head" x="714" y="257">same contact isosurface</text>
+            </g>
+          </g>
+
+          <g class="ov-units">
+            <image class="ov-render ov-hand-img" href="assets/img/overview/hands_0.webp?v=1" x="1159" y="122" width="386" height="264"/>
+            <image class="ov-render ov-hand-img" href="assets/img/overview/hands_1.webp?v=1" x="1159" y="122" width="386" height="264"/>
+            <image class="ov-render ov-hand-img" href="assets/img/overview/hands_2.webp?v=1" x="1159" y="122" width="386" height="264"/>
+          </g>
+
+        </svg>
+        <figcaption class="overview-cap"><span class="fig-no">Figure 1.</span> <strong>Three essential ingredients for scaling tactile data through simulation.</strong></figcaption>
+      </figure>
+
+
+      <section class="prose" id="requirements" aria-labelledby="req-h">
+        <h2 id="req-h">Our vision</h2>
+        <ol class="needs objectives">
+          <li><strong>Large-scale calibration</strong> fits the simulated sensor to real hardware measurements across the range of contacts the robot will use. We fit our model to over 30,000 recorded indentations with many indenter shapes, so the fit holds across contact geometry, and the spread of the fitted values sets the domain randomization range.</li>
+          <li><strong>A unified sim physics and tactile model</strong> preserves the relationship between deformation and force. A real sensor measures elastomer deformation produced by the same contact that applies force to the hand and object. Deriving both from the same pressure-balanced contact isosurface keeps them consistent by construction.</li>
+          <li><strong>Robot-to-robot sensor consistency</strong> enables the calibration and the sensor model to transfer zero-shot to every robot. Consistent manufacturing enables one calibration to transfer across robots, so a policy trained once in simulation deploys on any hand without per-unit tuning.</li>
+        </ol>
+        <p>Each of the three is necessary, and none is sufficient alone. Calibration alone does not remove the divergence between the sim physics forces and the tactile response. A unified sim physics and tactile model without calibration is self-consistent but will not necessarily transfer to the real world. Without consistently manufactured sensors, the tactile simulation does not transfer beyond the robot it was fitted to.</p>
+        <p>Prior tactile simulation works have addressed parts of these, but to our knowledge this is the first work to achieve all three.</p>
+      </section>
+
+      <section class="prose" id="link" aria-labelledby="link-h">
+        <h2 id="link-h">Simulation must model the force&ndash;deformation relationship that tactile hardware measures</h2>
+        <p>Most tactile sensors do not measure force directly. Visuotactile sensors, such as the Sharpa fingertips, image the deformation of an elastomer; magnetic sensors measure the displacement of a magnet embedded in it; capacitive and piezoresistive sensors measure the compression of a compliant layer. In each case the measured quantity is deformation, and force is inferred through the elastomer&rsquo;s constitutive response. A simulated sensor must therefore produce its signal the same way: from the deformation caused by the contact that applies the force, so force and touch stay coupled as they are on hardware.</p>
+        <p>However, most tactile simulators used for robot learning <em>do not</em> generate sensor signals this way: they compute sim physics and the tactile signal with separate models. Sim physics comes from point contact in a rigid-body solver: soft-constraint contact in mjlab [<a href="#ref-mujoco">6</a>, <a href="#ref-mjlab">3</a>] and compliant contact in PhysX [<a href="#ref-physx">7</a>, <a href="#ref-tacsl">5</a>, <a href="#ref-hydroshear">8</a>, <a href="#ref-tacmap">2</a>]. The tactile signal is then computed from the bodies&rsquo; geometry, by ray casts, signed-distance queries or penalty fields [<a href="#ref-mjlab">3</a>, <a href="#ref-tacsl">5</a>, <a href="#ref-hydroshear">8</a>, <a href="#ref-tacmap">2</a>], <em>decoupled from the contact force the solver applied</em>. It follows the solver&rsquo;s poses but not its force law, so the same contact force can produce signals that imply different forces depending on object geometry and contact parameters.</p>
+        <p>Figure&nbsp;2 and the rest of this post use four terms:</p>
+        <dl class="terms">
+          <dt>Sim physics</dt><dd>The contact forces the solver applies to the hand and the object, which determine their next state.</dd>
+          <dt>Tactile signal</dt><dd>The sensor&rsquo;s output, defined the same way in sim and on hardware. Each Sharpa fingertip reports a deformation map of up to 240&nbsp;&times;&nbsp;240 taxels, the fingertip&rsquo;s displacement along each taxel&rsquo;s normal, and its total force F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub>.</dd>
+          <dt>Point contact</dt><dd>Contact resolved at one or a few points per pair of bodies, as in most rigid-body solvers.</dd>
+          <dt>Contact isosurface</dt><dd>In the hydroelastic contact model [<a href="#ref-elandt">1</a>, <a href="#ref-sdfhydro">4</a>], each body carries a pressure field, and where two bodies overlap the isosurface is where their pressures balance. Integrating pressure over it gives the contact force; we sample it to produce the deformation maps.</dd>
+        </dl>
+
+        <figure class="split-fig" id="split-fig" aria-labelledby="split-cap">
+          <div class="sp-panel sp-linked">
+            <h3>Unified model (ours)</h3>
+            <svg viewBox="0 0 560 300" role="img" aria-label="Unified model: the sim physics force and the tactile signal are both read from the same pressure-balanced contact isosurface.">
+              <defs><radialGradient id="sp-glow-grad"><stop offset="0" stop-color="#FCE7B0" stop-opacity=".95"/><stop offset=".45" stop-color="#F2A33A" stop-opacity=".55"/><stop offset="1" stop-color="#F2A33A" stop-opacity="0"/></radialGradient><clipPath id="sp-clip-uni"><rect class="sp-clip-lines" x="0" y="0" width="320" height="300"/></clipPath><clipPath id="sp-conn-uni"><rect class="sp-clip-conn" x="320" y="94" width="62" height="78"/></clipPath></defs>
+              <image class="sp-render sp-body-img" href="assets/img/overview/anim/frame_contact_19.webp?v=2" x="0" y="0" width="170" height="277"/>
+              <text class="sp-sub" x="4" y="292">contact isosurface</text>
+              <g class="sp-mark"><ellipse class="sp-glow" cx="70" cy="140" rx="24" ry="8" fill="url(#sp-glow-grad)"/><circle class="sp-dot" cx="70" cy="140" r="4.5"/></g>
+              <g clip-path="url(#sp-clip-uni)">
+                <path class="sp-leader" d="M74 138 C150 108 230 62 316 61"/>
+                <path class="sp-leader" d="M74 143 C150 178 220 224 281 226"/>
+              </g>
+              <text class="sp-tag sp-ok" x="234" y="56" text-anchor="middle">pressure integral</text>
+              <g class="sp-ftile" transform="translate(320 30)">
+                <rect class="sp-ftile-bg" x="0" y="0" width="62" height="62" rx="8"/>
+                <line class="sp-fline sp-f-up" x1="31" y1="27" x2="31" y2="27"/>
+                <path class="sp-fhead sp-fh-up" d="M-6 0 L6 0 L0 -8 z" transform="translate(31 27)"/>
+                <line class="sp-fline sp-f-down" x1="31" y1="35" x2="31" y2="35"/>
+                <path class="sp-fhead sp-fh-down" d="M-6 0 L6 0 L0 8 z" transform="translate(31 35)"/>
+              </g>
+              <text class="sp-out" x="430" y="54">Sim physics</text>
+              <text class="sp-sub" x="430" y="74">solver force on</text>
+              <text class="sp-sub" x="430" y="91">hand and ball</text>
+              <image class="sp-render sp-touch-img" href="assets/img/overview/anim/touch_19.webp?v=2" x="262" y="128" width="180" height="180"/>
+              <text class="sp-out" x="430" y="222">Tactile signal</text>
+              <text class="sp-sub" x="430" y="242">deformation map</text>
+              <g clip-path="url(#sp-conn-uni)"><path class="sp-leader" d="M351 96 L351 172"/></g>
+              <text class="sp-note sp-ok sp-conn-t" x="365" y="130">same contact</text>
+              <text class="sp-note sp-ok sp-conn-t" x="365" y="148">isosurface</text>
+            </svg>
+          </div>
+          <div class="sp-panel sp-split">
+            <h3>Separate models</h3>
+            <svg viewBox="0 0 560 300" role="img" aria-label="Separate models: the solver resolves the press at a contact point and applies its force to the hand and ball, while the tactile signal is computed separately from the geometry, and the two are not coupled.">
+              <defs><clipPath id="sp-clip-sep"><rect class="sp-clip-lines" x="0" y="0" width="320" height="300"/></clipPath><clipPath id="sp-conn-sep"><rect class="sp-clip-conn" x="320" y="94" width="62" height="78"/></clipPath></defs>
+              <image class="sp-render sp-body-img" href="assets/img/overview/anim/frame_whole_19.webp?v=2" x="0" y="0" width="170" height="277"/>
+              <text class="sp-sub" x="4" y="292">point contact</text>
+              <g class="sp-mark"><circle class="sp-pc-ring" cx="70" cy="140" r="9"/><circle class="sp-end" cx="70" cy="140" r="4"/></g>
+              <g clip-path="url(#sp-clip-sep)">
+                <path class="sp-link" d="M75 137 C150 108 230 62 316 61"/>
+                <path class="sp-link sp-link-dash" d="M74 146 C150 178 220 224 281 226"/>
+              </g>
+              <text class="sp-tag" x="234" y="56" text-anchor="middle">point contact</text>
+              <text class="sp-tag" x="196" y="262" text-anchor="middle">depth from geometry</text>
+              <g class="sp-ftile" transform="translate(320 30)">
+                <rect class="sp-ftile-bg" x="0" y="0" width="62" height="62" rx="8"/>
+                <line class="sp-fline sp-f-up" x1="31" y1="27" x2="31" y2="27"/>
+                <path class="sp-fhead sp-fh-up" d="M-6 0 L6 0 L0 -8 z" transform="translate(31 27)"/>
+                <line class="sp-fline sp-f-down" x1="31" y1="35" x2="31" y2="35"/>
+                <path class="sp-fhead sp-fh-down" d="M-6 0 L6 0 L0 8 z" transform="translate(31 35)"/>
+              </g>
+              <text class="sp-out" x="430" y="54">Sim physics</text>
+              <text class="sp-sub" x="430" y="74">solver force on</text>
+              <text class="sp-sub" x="430" y="91">hand and ball</text>
+              <image class="sp-render sp-touch-img" href="assets/img/overview/anim/touch_19.webp?v=2" x="262" y="128" width="180" height="180"/>
+              <text class="sp-out" x="430" y="222">Tactile signal</text>
+              <text class="sp-sub" x="430" y="242">deformation map</text>
+              <g clip-path="url(#sp-conn-sep)"><path class="sp-cut" d="M351 96 L351 121 M351 149 L351 172"/><g class="sp-x" transform="translate(351 135)"><circle r="11"/><path d="M-4.5 -4.5 L4.5 4.5 M4.5 -4.5 L-4.5 4.5"/></g></g>
+              <text class="sp-note sp-conn-t" x="369" y="140">not coupled</text>
+            </svg>
+          </div>
+          <figcaption id="split-cap"><span class="fig-no">Figure 2.</span> <strong>Only a unified model couples the tactile signal to the force.</strong> Left: the force and the tactile signal come from one contact isosurface. Right: the solver resolves a contact point, and the tactile signal is computed separately from geometry.</figcaption>
+        </figure>
+        <p>Separating the sim physics and tactile signal models leads to two consequential issues for robot policies:</p>
+        <ol class="needs objectives">
+          <li><strong>Inconsistent observations in training.</strong> The tactile signal may not reflect the force the robot is actually applying. At best the signal is noisy and uninformative; at worst it is misleading. The policy can then learn to ignore touch, or learns the wrong mapping from contact state to action.</li>
+          <li><strong>A sim-to-real gap in the sensor model.</strong> The policy learns a relationship between applied force and deformation that the real sensor hardware does not have, so its tactile observations shift out of the training distribution at deployment.</li>
+        </ol>
+        <p>In our tactile simulation, building on [<a href="#ref-sdfhydro">4</a>, <a href="#ref-hetouch">9</a>], hydroelastic contact computes pressure over the contact isosurface between the fingertip sensor and the object. Its integral is the sim physics force, and each taxel reads its deformation from the same contact isosurface, so both come from one contact, as on the hardware.</p>
+      </section>
+
+      <section class="prose" id="missing" aria-labelledby="missing-h">
+        <h2 id="missing-h">Building intuition: how sim physics and tactile signals diverge</h2>
+        <p>We use three simple case studies, so that any gap between the tactile signal and sim physics is easy to see: a static press that tests whether the signal encodes normal force consistently across contact geometries, and two dynamic tasks that test whether it tracks contact location. We compare our tactile simulation in Newton to two baselines: mjlab [<a href="#ref-mjlab">3</a>], and the prior iteration of Sharpa&rsquo;s tactile simulation in PhysX (TacMap [<a href="#ref-tacmap">2</a>]), each with its contact and sensor settings as shipped.</p>
+        <h3 id="static-h">Normal force: a static case study</h3>
+        <p>A ball, a flat rod and an edge are each pressed onto the fingertip at 1&nbsp;N (Figure&nbsp;3). mjlab and TacMap output penetration depth, so we convert each map to a force with one gain fit on the ball; if the map tracked the contact force, that gain would hold for every shape.</p>
+      </section>
+
+      <div class="wide figure-block">
+      <figure class="diverge" data-diverge="data/divergence/shapes/">
+        <div class="dv-body">
+          <div class="dv-grid"></div>
+        </div>
+        <figcaption class="fig-cap"><span class="fig-no">Figure 3.</span> <strong>At the same 1&nbsp;N, a depth map implies a different force for each contact geometry.</strong> Left: each sensor model&rsquo;s deformation map for the ball, rod and edge. Right: the force read from each map against the solver&rsquo;s contact force (black line).</figcaption>
+      </figure>
+      </div>
+
+
+      <section class="prose" aria-labelledby="static-h">
+        <p>In Newton the tactile map gives the solver&rsquo;s force for every shape. In mjlab and TacMap the gain does not carry over, so the same 1&nbsp;N reads as a different force depending on the shape (<a href="#faq-1n-setup">FAQ</a>).</p>
+      </section>
+
+      <section class="prose" aria-labelledby="dynamic-h">
+        <h3 id="dynamic-h">Contact location and motion: two dynamic case studies</h3>
+        <p>Beyond force, the tactile signal encodes where contact sits on each fingertip and how it moves (Figures&nbsp;4 and&nbsp;5). On each fingertip we compare the <em>sim physics center of pressure</em> (CoP), where the solver&rsquo;s contact force acts, with the <em>tactile CoP</em>, the deformation-weighted centroid of the tactile map. If the tactile signal comes from the solver&rsquo;s contact, the two move together.</p>
+      </section>
+
+      <figure class="wide sx" id="sx-screw_pivot" data-stab="data/stabilize/screw_pivot.json?v=3">
+        <div class="sx-stage" data-clip>
+          <div class="sx-frame">
+  <video loop muted playsinline preload="auto" poster="assets/video/stabilize/screw_pivot_poster.jpg?v=3" aria-label="Three simulations of a hand pivoting a screw about its head, each with the thumb and index tactile maps, above plots of the sim physics and tactile centers of pressure">
+            <source src="assets/video/stabilize/screw_pivot.mp4?v=3" type="video/mp4">
+          </video>
+            <div class="sx-hots"></div>
+          </div>
+          <div class="sx-plots"></div>
+          <div class="dv-controls">
+            <button type="button" class="dv-play" aria-pressed="false">Play</button>
+            <input type="range" class="dv-scrub" min="0" max="1000" step="1" value="1000" aria-label="Time in the video">
+            <span class="dv-time"></span>
+          </div>
+        </div>
+        <details class="sx-legend-wrap">
+          <summary>Legend</summary>
+        <div class="sx-legend">
+          <div>
+            <p>The thumb (top) and index (bottom) tactile deformation maps from each sensor model.</p>
+            <ul>
+              <li data-key="sim_physics_cop"><img src="assets/img/stabilize/screw_pivot/sim_physics_cop.svg" alt="" width="40" height="24"><span><strong>Sim physics center of pressure (CoP)</strong></span></li>
+              <li data-key="tactile_cop"><img src="assets/img/stabilize/screw_pivot/tactile_cop.svg" alt="" width="40" height="24"><span><strong>Tactile CoP</strong>, from the tactile map</span></li>
+              <li data-key="error"><img src="assets/img/stabilize/screw_pivot/error.svg?v=1" alt="" width="40" height="24"><span><strong>Error</strong> between the two</span></li>
+            </ul>
+          </div>
+          <div>
+            <p>How the sim physics CoP and the tactile CoP move along the screw on each fingertip over time.</p>
+            <ul>
+              <li data-key="plot_sim_physics"><img src="assets/img/stabilize/screw_pivot/plot_sim_physics.svg" alt="" width="40" height="24"><span><strong>Sim physics CoP</strong></span></li>
+              <li data-key="plot_tactile"><img src="assets/img/stabilize/screw_pivot/plot_tactile.svg" alt="" width="40" height="24"><span><strong>Tactile CoP</strong></span></li>
+              <li data-key="plot_dropped"><img src="assets/img/stabilize/screw_pivot/plot_dropped.svg" alt="" width="40" height="24"><span><strong>Object dropped</strong></span></li>
+            </ul>
+          </div>
+        </div>
+        </details>
+        <figcaption class="fig-cap"><span class="fig-no">Figure 4.</span> <strong>Pivoting a screw: the unified model&rsquo;s tactile CoP tracks the solver&rsquo;s contact most closely.</strong> The thumb shifts sideways to pivot the screw about its head. All simulations share the same object, fingertip targets and loads.</figcaption>
+
+      </figure>
+
+      <figure class="wide sx" id="sx-beam_hold" data-plots="none" data-stab="data/stabilize/beam_hold.json?v=3">
+        <div class="sx-stage" data-clip>
+          <div class="sx-frame">
+  <video loop muted playsinline preload="auto" poster="assets/video/stabilize/beam_hold_poster.jpg?v=3" aria-label="Three simulations of a hand holding a beam while a force pushes its free end, each with the thumb and index tactile maps">
+            <source src="assets/video/stabilize/beam_hold.mp4?v=3" type="video/mp4">
+          </video>
+            <div class="sx-hots"></div>
+          </div>
+          <div class="dv-controls">
+            <button type="button" class="dv-play" aria-pressed="false">Play</button>
+            <input type="range" class="dv-scrub" min="0" max="1000" step="1" value="1000" aria-label="Time in the video">
+            <span class="dv-time"></span>
+          </div>
+        </div>
+        <details class="sx-legend-wrap">
+          <summary>Legend</summary>
+        <div class="sx-legend">
+          <div>
+            <p>The thumb (top) and index (bottom) tactile deformation maps from each sensor model.</p>
+            <ul>
+              <li data-key="sim_physics_cop"><img src="assets/img/stabilize/beam_hold/sim_physics_cop.svg" alt="" width="40" height="24"><span><strong>Sim physics center of pressure (CoP)</strong></span></li>
+              <li data-key="tactile_cop"><img src="assets/img/stabilize/beam_hold/tactile_cop.svg" alt="" width="40" height="24"><span><strong>Tactile CoP</strong>, from the tactile map</span></li>
+              <li data-key="error"><img src="assets/img/stabilize/beam_hold/error.svg?v=1" alt="" width="40" height="24"><span><strong>Error</strong> between the two</span></li>
+            </ul>
+          </div>
+          <div>
+            <p>The hand and beam in each simulation.</p>
+            <ul>
+              <li data-key="applied_force"><img src="assets/img/stabilize/beam_hold/applied_force.svg" alt="" width="40" height="24"><span><strong>Applied force</strong> on the beam</span></li>
+            </ul>
+          </div>
+        </div>
+        </details>
+        <figcaption class="fig-cap"><span class="fig-no">Figure 5.</span> <strong>Holding a beam against a push: the unified model&rsquo;s tactile CoP tracks each push most closely.</strong> The thumb and index hold the beam while its free end is pushed down three times. All simulations share the same object, fingertip targets and loads.</figcaption>
+
+      </figure>
+
+      <section class="prose" aria-label="In motion, results">
+        <p>In Newton the tactile CoP tracks the sim physics CoP through both disturbances. In mjlab the tactile CoP disagrees with the sim physics CoP, and with TacMap&rsquo;s shipped compliant contact PhysX drops both objects before either disturbance. For a policy these are errors in its feedback: the tactile signal describes a different contact from the one the solver resolves. Tuning the baselines narrows the gap but does not close it (<a href="#faq-tuned">FAQ</a>).</p>
+      </section>
+
+      <section class="prose" id="results" aria-labelledby="results-h">
+        <h2 id="results-h">Real-world deployment: our tactile simulation transfers zero-shot</h2>
+        <p>So far we have focused on the unified model, one of the three requirements in our vision. Deployment on hardware tests it together with the other two, large-scale calibration and robot-to-robot sensor consistency. We train policies on the full spatial resolution and continuous deformation values of the tactile map, so mismatches in magnitude or spatial distribution between simulated and real maps can degrade their performance; deploying them across hands tests whether the model is calibrated, consistent across units and free of per-hand tuning.</p>
+        <p>Policies trained only in simulation on tactile maps from 60&nbsp;&times;&nbsp;60 up to the full 240&nbsp;&times;&nbsp;240, the sensor&rsquo;s native resolution, run zero-shot on multiple Sharpa hands on different robots in different labs, at NVIDIA and at Sharpa, with no per-hand recalibration. The tasks span peg insertion from the Functional Manipulation Benchmark (FMB) [<a href="#ref-fmb">10</a>], Lego insertion, grasping and in-hand rotation.</p>
+      </section>
+
+
+      <div class="wide" id="real-world">
+        <div class="real-grid" data-slot="real-world"></div>
+      </div>
+
+      <section class="prose" id="lego" aria-labelledby="lego-h">
+        <h3 id="lego-h">Policies trained on simulated deformation maps transfer to the real hand</h3>
+        <p>We take a closer look at Lego insertion, a precise, contact-rich task in which the hand presses a held Lego onto a base Lego, to test not only whether the deformation maps transfer but also whether they improve policy performance. We distilled the same policy, which also uses proprioception and a wrist camera, with four tactile inputs: continuous deformation maps, one contact point and force per fingertip, binary contact maps (each taxel reports only contact or no contact) and no tactile feedback.</p>
+        <p>In simulation all four succeed 85&ndash;87% of the time. On the real hand, the policy with continuous deformation maps seats the Lego in 80% of trials, closest to its simulated success, against 55% with a contact point and force, 30% with binary contact maps and 5% with no tactile feedback; it also seats the Lego fastest (Figures&nbsp;6 and&nbsp;7).</p>
+        <p>Policies trained with continuous deformation maps also seem to be robust to a wider range of initial state distributions, compared to the contact point+force per fingertip tactile input. In 4 of 9 failures, the contact point+force policy produced out of distribution behavior, triggered by initial grasps where the Lego deviates from the &ldquo;sweet spot&rdquo; by less than 3mm; the deformation map policy never failed this way. Stronger contact point randomization in training removed these cases but lowered the insertion rate. Our hypothesis is that the single contact point per fingertip loses its physical meaning when domain randomized enough to cover the sim-to-real gap, compared to the deformation map that still preserves rich spatial data with domain randomization. We are investigating further, as a conclusion requires more than the 20 trials shown here.</p>
+      </section>
+
+      <div class="wide">
+      <div class="lego" data-lego="data/lego/case_study.json?v=11">
+        <figure class="lego-player">
+          <div class="lego-stage"><div class="slot lego-video" data-label="Rollout video pending"></div></div>
+          <div class="lego-side">
+            <p class="lego-now-title">&nbsp;</p>
+            <p class="lego-now-meta"></p>
+            <div class="lego-touch slot" data-label="Time-synced tactile maps pending"></div>
+            <div class="lego-touch-note"></div>
+          </div>
+          <div class="lego-keys" aria-label="Key rollouts"></div>
+        </figure>
+
+        <div class="pair lego-charts">
+          <figure class="chart">
+            <div class="chart-plot lego-plot" data-lego-chart="success"></div>
+            <figcaption class="fig-cap"><span class="fig-no">Figure 6.</span> <strong>The policy with continuous tactile feedback is the most successful on the real hand.</strong> Bars: share of real rollouts that fully seat the Lego (20 per input), with Wilson 95% intervals. <span class="lego-legend-sim" aria-hidden="true"></span> the same policy&rsquo;s insertion rate in simulation, 85&ndash;87% for all four.</figcaption>
+          </figure>
+          <figure class="chart">
+            <div class="chart-plot lego-plot" data-lego-chart="time"></div>
+            <figcaption class="fig-cap"><span class="fig-no">Figure 7.</span> <strong>With continuous maps the Lego seats fastest.</strong> Each dot is one successful real rollout; the tick marks the median. Failed rollouts have no time and are left out.</figcaption>
+          </figure>
+        </div>
+
+      </div>
+      </div>
+
+      <section class="prose" id="contact" aria-labelledby="contact-h">
+        <h2 id="contact-h">One pressure-balanced contact isosurface gives both the force and the touch</h2>
+      </section>
+
+      <div class="wide">
+      <div class="method">
+        <figure class="method-figure">
+          <svg viewBox="-60 0 1240 700" role="img" aria-labelledby="xs-title xs-desc">
+            <title id="xs-title">The contact isosurface between a fingertip and a ball</title>
+            <desc id="xs-desc">The undeformed fingertip and a ball, drawn as wireframes, overlap. Between them lies the pressure-balanced contact isosurface, coloured by its pressure, highest at the centre. Each taxel is a line from the undeformed fingertip surface along its inward normal to a point on the isosurface; the line's length is that taxel's normal deformation. A large arrow from the centre of pressure points down into the ball: the net force, the integral of the pressure, which the physics step applies.</desc>
+            <defs>
+              <linearGradient id="mf-ramp" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#5A2B83"/><stop offset="0.38" stop-color="#B3306E"/>
+                <stop offset="0.66" stop-color="#E46A45"/><stop offset="0.85" stop-color="#F2A33A"/>
+                <stop offset="1" stop-color="#FCE7B0"/>
+              </linearGradient>
+            </defs>
+            <image class="mf-press" href="assets/img/method/contact3d_15.webp?v=1" x="170" y="10" width="680" height="680"/>
+            <g class="mf-callout mf-pad">
+              <path class="mf-halo" d="M758.4 329.6 L846 248"/><path d="M758.4 329.6 L846 248"/><circle cx="758.4" cy="329.6" r="5.5"/>
+              <text x="824" y="196">fingertip</text>
+              <text x="824" y="227" class="mf-sub">undeformed</text>
+            </g>
+            <g class="mf-dyn mf-callout">
+              <path class="mf-halo" d="M602.9 384.3 L814 392"/><path d="M602.9 384.3 L814 392"/><circle cx="602.9" cy="384.3" r="5.5"/>
+              <text x="824" y="384">pressure-balanced</text>
+              <text x="824" y="416">contact isosurface</text>
+            </g>
+            <g class="mf-dyn">
+              <rect x="824" y="434" width="220" height="13" rx="4" fill="url(#mf-ramp)"/>
+              <text class="mf-scale" x="824" y="474">low</text>
+              <text class="mf-scale" x="1044" y="474" text-anchor="end">high pressure</text>
+            </g>
+            <g class="mf-dyn mf-callout mf-tax">
+              <path class="mf-halo" d="M551.2 286.2 L226 112"/><path d="M551.2 286.2 L226 112"/><circle cx="551.2" cy="286.2" r="5.5"/>
+              <text x="-46" y="50">taxels</text>
+              <text x="-46" y="80" class="mf-sub">sample the surface;</text>
+              <text x="-46" y="109" class="mf-sub">line length is the</text>
+              <text x="-46" y="138" class="mf-sub">normal deformation</text>
+            </g>
+            <g class="mf-dyn mf-callout mf-force">
+              <path class="mf-halo" d="M510.0 390.8 L240 384"/><path d="M510.0 390.8 L240 384"/><circle cx="510.0" cy="390.8" r="5.5"/>
+              <text x="-46" y="404">net force</text>
+              <text x="-46" y="435" class="mf-sub">integral of pressure,</text>
+              <text x="-46" y="464" class="mf-sub">applied by sim physics</text>
+            </g>
+            <g class="mf-callout mf-obj">
+              <path class="mf-halo" d="M287.0 579.1 L64 610"/><path d="M287.0 579.1 L64 610"/><circle cx="287.0" cy="579.1" r="5.5"/>
+              <text x="-46" y="620">object</text>
+            </g>
+          </svg>
+          <figcaption><span class="fig-no">Figure 8.</span> <strong>One contact gives the force and the touch.</strong> The ball pressing into the fingertip, with the overlap exaggerated for visibility. The fingertip and the ball are drawn undeformed, as wireframes.</figcaption>
+        </figure>
+        <ol class="steps">
+          <li>
+            <h3>Pressure fields from SDFs</h3>
+            <p>The fingertip and the object each have a pressure field that grows with penetration depth,
+              scaled by its hydroelastic modulus. It is built from GPU signed-distance fields of the detailed
+              fingertip geometry [<a href="#ref-sdfhydro">4</a>].</p>
+          </li>
+          <li>
+            <h3>Pressure-balanced contact isosurface</h3>
+            <p>Newton finds where the two fields&rsquo; pressures are equal
+              (p<sub>sensor</sub>&nbsp;=&nbsp;p<sub>object</sub>). Integrating pressure over that surface gives
+              the contact wrench applied in the physics step.</p>
+          </li>
+          <li>
+            <h3>Taxel projection</h3>
+            <p>Each of the 57,600 taxels per fingertip starts on the undeformed sensor surface and is projected
+              along its inward normal onto that surface. The distance it travels is the taxel&rsquo;s normal
+              deformation, in mm.</p>
+          </li>
+          <li>
+            <h3>Policy observation</h3>
+            <p>The deformation maps can be sampled at up to 240&times;240, the full resolution of the sensor.
+              The sensor update needs no host synchronization, so it can be captured in a CUDA graph with the physics step.</p>
+          </li>
+        </ol>
+      </div>
+      </div>
+
+      <section class="prose" id="calibration" aria-labelledby="cal-h">
+        <h2 id="cal-h">Large-scale calibration for simulation</h2>
+        <p>The calibration dataset is collected by pressing indenters into the real fingertip in quasi-static steps on a motion stage, recording the indenter pose and the contact force on an external force sensor at each step. Together they give ground-truth force and deformation maps from the real sensor (Figure&nbsp;9).</p>
+        <p><strong>Crucially, the same dataset we use to calibrate our tactile simulation model is also used to train the model that converts the raw optical image into a deformation map and force estimate on the real robot hand.</strong></p>
+        <figure class="calib" id="calib-fig" data-src="data/benchmarks/accuracy.json?v=1" aria-labelledby="calib-cap">
+          <div class="cb-rig">
+            <img class="cb-render" src="assets/img/calib/rig_00.webp?v=2" alt="The fingertip mounted above a spherical indenter on a motion stage; the indenter rises and presses into the pad in steps" width="400" height="585">
+            <p class="cb-label">Indenter rig</p>
+            <p class="cb-sub">motion stage, external force sensor</p>
+          </div>
+          <div class="cb-data">
+            <p class="cb-head">Recorded at each step</p>
+            <div class="cb-plots">
+              <svg class="cb-plot cb-force" viewBox="0 0 460 128" role="img" aria-label="Measured force, Fx, Fy and Fz in newtons, over three press cycles"></svg>
+            </div>
+            <div class="cb-mapwrap">
+              <canvas class="cb-map" width="60" height="60" aria-label="Hardware ground truth deformation map at the current step"></canvas>
+              <div>
+                <p class="cb-maplabel">Hardware ground truth deformation map</p>
+                <p class="cb-sub">computed from the indenter pose, not measured</p>
+                <p class="cb-sub cb-scale"><span class="ramp" aria-hidden="true"></span> 0 to <span class="cb-mmmax"></span>&nbsp;mm</p>
+              </div>
+            </div>
+          </div>
+          <figcaption id="calib-cap"><span class="fig-no">Figure 9.</span> <strong>Calibration process.</strong> An indenter presses into the fingertip while the rig records the contact force and indenter pose. The dataset provides ground-truth 3-axis force and deformation maps. The rendered indenter is illustrative.</figcaption>
+        </figure>
+        <p>We replay each press in simulation and fit the pad&rsquo;s hydroelastic modulus so the simulated contact force matches the measured force, over more than 30,000 presses with many indenter shapes on the finger pads and the thumb. A linear pressure law fits held-out shapes as well as the nonlinear forms we tried.</p>
+      </section>
+
+      <div class="wide figure-block">
+      <figure class="acc" data-acc="data/benchmarks/accuracy.json?v=1" data-acc-n19="data/benchmarks/newton_calibration_examples.json?v=1">
+        <div class="acc-cases-head">
+          <div class="acc-controls">
+            <div class="seg" role="group" aria-label="Sensor family" data-acc-family>
+              <button type="button" data-v="general" aria-pressed="true">Fingers</button>
+              <button type="button" data-v="thumb" aria-pressed="false">Thumb</button>
+            </div>
+            <div class="seg" role="group" aria-label="Force axis" data-acc-comp>
+              <button type="button" data-v="fx" aria-pressed="false">F<sub>x</sub></button>
+              <button type="button" data-v="fy" aria-pressed="false">F<sub>y</sub></button>
+              <button type="button" data-v="fz" aria-pressed="false">F<sub>z</sub></button>
+            </div>
+          </div>
+        </div>
+        <ul class="chart-legend acc-legend" aria-label="Legend">
+          <li><span class="key-line key-hw" aria-hidden="true"></span>Hardware ground truth</li>
+          <li><span class="key-line key-ours" aria-hidden="true"></span>Tactile simulation (ours)</li>
+        </ul>
+        <div class="acc-grid"></div>
+        <figcaption class="fig-cap acc-note"><span class="fig-no">Figure 10.</span> <strong>Simulated force against the measured force, press by press.</strong> The tactile simulation replays the indenter poses of a rig recording, and we plot the force it predicts against the rig&rsquo;s force sensor. Total RMS error is the force error over all three presses, with F<sub>x</sub>, F<sub>y</sub> and F<sub>z</sub> together. Axes are in the fingertip frame: z is the direction a straight press loads, x runs across the finger and y along it.</figcaption>
+      </figure>
+      </div>
+
+      <section class="prose" id="use" aria-labelledby="use-h">
+        <h2 id="use-h">Tactile simulation now available in Newton</h2>
+        <p>Our tactile simulation is part of Newton as <code>SensorTactile</code>. Our <a href="https://github.com/newton-physics/newton/blob/main/newton/examples/sensors/example_sensor_tactile.py">example here</a> shows how to use it with the Sharpa hand.</p>
+      <pre class="code"><code><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">import</span> warp <span class="k">as</span> wp
+<span class="k">import</span> newton
+<span class="k">from</span> newton.sensors <span class="k">import</span> SensorTactile
+
+<span class="c"># Hydroelastic contact only where a fingertip pad touches something</span>
+pads = np.array([label.startswith(<span class="s">"pad/"</span>) <span class="k">for</span> label <span class="k">in</span> model.shape_label])
+pipeline = newton.CollisionPipeline(model, hydroelastic_required_shapes=pads)
+
+<span class="c"># Taxel points [m] and outward normals in the pad frame, (n_taxels, 3)</span>
+tactile = SensorTactile(model, pipeline, <span class="s">"pad/*"</span>, taxel_points, taxel_normals)
+
+<span class="c"># Every step after physics: no host sync, CUDA-graph capturable</span>
+tactile.update(state)
+depth = wp.to_torch(tactile.deformation)   <span class="c"># (n_sensors, n_taxels) [m], zero-copy</span>
+status = wp.to_torch(tactile.status)       <span class="c"># Status flags: HIT, UNRESOLVED, ...</span></code></pre>
+        <p><strong>Calibrated stiffness.</strong> When training, sample the fingertips&rsquo; linear hydroelastic stiffness log-uniformly over the calibrated range, one range for the fingers and one for the thumb:</p>
+      <pre class="code"><code><span class="c"># Calibrated linear hydroelastic stiffness kh of the fingertips [Pa/m]</span>
+KH_RANGE = {<span class="s">"fingers"</span>: (2.4e8, 2.7e9), <span class="s">"thumb"</span>: (2.6e8, 4.0e9)}</code></pre>
+        <p>These values hold for the frozen fingertip assets shipped in <a href="https://github.com/newton-physics/newton-assets/tree/main/flexiv_rizon4s_sharpa_wave/pads">newton-assets</a> (<code>flexiv_rizon4s_sharpa_wave/pads</code>: the fingertip SDFs and taxel layouts), with Newton&nbsp;1.9 and its default contact reduction. Please use these assets, since the calibrated ranges are tuned to them.</p>
+      </section>
+
+
+      <section class="prose" id="in-sim" aria-labelledby="insim-h">
+        <h2 id="insim-h">Generating robot tactile data from human data</h2>
+        <p>One application of tactile sim is to generate the target robot embodiment&rsquo;s tactile data from retargeted human data. These clips show the human hand (MANO mesh [<a href="#ref-mano">11</a>]) fitted to human trajectories for a sample of tasks. The Sharpa hand&rsquo;s fingertip tactile maps are simulated at 240&times;240 at each frame.</p>
+      </section>
+
+      <div class="wide">
+        <div class="carousel" data-slot="human" aria-roledescription="carousel" aria-label="Robot tactile data generated from human data"></div>
+      </div>
+
+      <section class="prose" id="cite" aria-labelledby="cite-h">
+        <h2 id="cite-h">Citation</h2>
+      <pre class="code bib"><code>@misc{scalingtouch2026,
+  title  = {Scaling Touch for Robot Dexterity through Simulation},
+  author = {Yin, Jessica and Su, Lei and Lee, Jayjun and Blauch, Nicholas and
+            Yin, Patrick and Rana, Asif and Mady, Sam and Bhardwaj, Mohak and
+            Ratliff, Nathan and Van Wyk, Karl and Wu, Yan and Qi, Yuanyang and
+            Gao, Jialong and Zhou, Yi and Zamora, Miguel and Widmer, Tobias and
+            Heiden, Eric and Amevor, Chris and Du, Juana and Reutskyy, Viktor and
+            Denzler, Alain and Carius, Jan and Zhang, Octi and Miller, Elle and
+            Guo, Kelly and Zhang, Kaifeng and State, Gavriel and Macklin, Miles and
+            Handa, Ankur},
+  year   = {2026}
+}</code></pre>
+      </section>
+
+      <section class="prose" id="thanks" aria-labelledby="thanks-h">
+        <h2 id="thanks-h">Acknowledgements</h2>
+        <p>We thank Mohammad Mohajerani, Ruben D&rsquo;Sa, Qiyang Zhang and William Yang for helpful discussions and support.</p>
+      </section>
+
+      <section class="prose" id="faq" aria-labelledby="faq-h">
+        <h2 id="faq-h">FAQ <span class="wip-note">(Work in progress)</span></h2>
+
+        <details class="faq" id="faq-1n-setup">
+          <summary>What are the sim physics and sensor model settings used in the comparisons?</summary>
+          <p>Each simulator runs its own contact and sensor as shipped. These settings apply to every comparison in this post.</p>
+          <div class="perf-table-wrap">
+            <table class="perf-table settings-table">
+              <thead><tr><th scope="col">Setting</th><th scope="col">Newton (ours)</th><th scope="col">mjlab</th><th scope="col">PhysX + TacMap</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">Physics step</th><td>1/240&nbsp;s (240&nbsp;Hz), no substeps</td><td>1/240&nbsp;s (240&nbsp;Hz), no substeps</td><td>1/240&nbsp;s (240&nbsp;Hz), no substeps</td></tr>
+              <tr><th scope="row">Engine and solver</th><td>Newton&nbsp;1.9, MuJoCo-Warp solver (Newton method, implicitfast), 100 iterations, 50 line-search</td><td>MuJoCo-Warp (Newton method, implicitfast), 100 iterations, 50 line-search</td><td>PhysX (Isaac Lab), TGS, 8 position and 0 velocity iterations</td></tr>
+              <tr><th scope="row">Contact model</th><td>Hydroelastic contact on the fingertip&rsquo;s pressure field, modulus 10<sup>9</sup>&nbsp;Pa/m</td><td>Soft point contact; elastomer solref 0.06&nbsp;s / 0.9, rigid shell 0.01&nbsp;s / 1</td><td>Compliant point contact, stiffness 280&nbsp;N/m, damping 20</td></tr>
+              <tr><th scope="row">Friction</th><td>1.0, elliptic cone, impratio 10</td><td>1.0, elliptic cone, impratio 10</td><td>0.5</td></tr>
+              <tr><th scope="row">Contact offsets</th><td>&ndash;</td><td>&ndash;</td><td>Rest 0.1&nbsp;mm into the fingertip, 0.5&nbsp;mm into the object; contact 0.2 / 0.1&nbsp;mm</td></tr>
+              <tr><th scope="row">Fingertip sensor assets</th><td>Newton&rsquo;s shipped Sharpa Wave fingertip (signed distance field)</td><td>mjlab&rsquo;s Sharpa fingertip: elastomer hull (64 vertices at most) and rigid shell</td><td>Newton&rsquo;s shipped Sharpa Wave fingertip, convex hull</td></tr>
+              <tr><th scope="row">Object collider</th><td>Signed distance field of the mesh</td><td>Mesh (convex hull)</td><td>Convex decomposition</td></tr>
+              <tr><th scope="row">Tactile signal</th><td><code>SensorTactile</code>: normal deformation to the contact isosurface, shipped 240&nbsp;&times;&nbsp;240 layout</td><td>Penetration depth per taxel from mjlab&rsquo;s <a href="https://mujocolab.github.io/mjlab/main/source/sensors/tactile_sensor.html"><code>TactileSensor</code></a>, 10&nbsp;&times;&nbsp;7 taxels over 16&nbsp;&times;&nbsp;10&nbsp;mm</td><td>Ray-cast penetration depth on TacMap&rsquo;s taxel layout</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <details class="faq" id="faq-compare">
+          <summary>How does this compare to existing tactile simulators and platforms?</summary>
+          <p>Our work combines the three components laid out in our vision, which no other tactile simulator or hardware platform we know of has together: one large-scale calibration shared by the hardware and the simulation, a single unified model for sim physics and the tactile signal, and robot-to-robot sensor consistency, to eliminate per-unit tuning.</p>
+          <ul>
+            <li><b>Separate models.</b> TacSL (<a href="https://arxiv.org/abs/2408.06506">Akinola et&nbsp;al., 2025</a>), TacMap (<a href="https://arxiv.org/abs/2602.21625">Su et&nbsp;al., 2026</a>), HydroShear (<a href="https://arxiv.org/abs/2603.00446">Dang et&nbsp;al., 2026</a>) and mjlab (<a href="https://arxiv.org/abs/2601.22074">Zakka et&nbsp;al., 2026</a>) compute the tactile signal separately from the dynamics, as described above, so they miss the unified model.</li>
+            <li><b>Rendering.</b> TACTO (<a href="https://arxiv.org/abs/2012.08456">Wang et&nbsp;al., 2022</a>), Taxim (<a href="https://arxiv.org/abs/2109.04027">Si and Yuan, 2022</a>) and Tacchi (<a href="https://arxiv.org/abs/2301.08343">Chen et&nbsp;al., 2023</a>) focus on rendering realistic camera images of the gel. Their gel deformation is computed after the physics step, from the engine&rsquo;s rigid contact or the object&rsquo;s motion, and never feeds back, so the forces that move the robot and the object come from a separate contact model: the same split as above.</li>
+            <li><b>Coupled contact, but no calibration at scale.</b> HydroelasticTouch (<a href="https://arxiv.org/abs/2501.08077">Leins et&nbsp;al., 2025</a>) is the closest: its forces and its taxels come from the same hydroelastic contact surface, as in ours. It was validated sim-to-real on one task, estimating an object&rsquo;s orientation from presses on a single sensor, with readings normalised rather than calibrated in force.</li>
+            <li><b>Coupled gel, but a kinematic robot.</b> DiffTactile (<a href="https://arxiv.org/abs/2403.08716">Si et&nbsp;al., 2024</a>) and Taccel (<a href="https://arxiv.org/abs/2504.12908">Li et&nbsp;al., 2025</a>) simulate a deformable gel and the objects together, and DiffTactile learns tactile manipulation skills in simulation. Their robot actions set the sensor&rsquo;s or the robot links&rsquo; motion directly, as positions or velocities, so contact at the fingertips deforms the gel and pushes the object but never pushes back on the robot. In our simulation the hand is a dynamic body driven by joint controllers, so fingertip contact forces act on its joints as they do on hardware.</li>
+          </ul>
+        </details>
+
+        <details class="faq" id="faq-tuned">
+          <summary>Could mjlab or PhysX be tuned to do better on the beam and screw?</summary>
+          <p>Partly. Stiffer contact improves the grip but not the tactile signal. The videos show each baseline as shipped. Departing from those shipped settings, we tried several others for each baseline to close the gap (in the tables, the rows after each baseline&rsquo;s &ldquo;as shipped&rdquo; row), but none brought its tactile signal in line with the solver&rsquo;s contact on both objects. Newton was not tuned for these tasks beyond matching mjlab&rsquo;s friction ratio of 10.</p>
+          <ul>
+            <li><b>mjlab</b>, stiffened, holds both objects, but its contact stays on a few points: 6&ndash;7 per step across both fingertips on the beam and 4&ndash;6 on the screw, compared to around 40 contact points for Newton. At 480 and 960&nbsp;Hz its CoP error on the beam matches Newton&rsquo;s, but its motion error stays far higher. On the screw the stiff fingertips barely sink, so the depth map reads almost nothing: stiffening removes the penetration the map depends on.</li>
+            <li><b>PhysX + TacMap</b> needs 64 solver iterations to deliver a stiffer setting (at 8 it reached only a tenth of it). Stiffened, it grips the beam almost as hard as Newton but still drops it during the pushes, and drops the screw at the pivot. While it holds them, its tactile CoP sits 0.5&ndash;1.6&nbsp;mm from the CoP of its solver contact points, against 0.2&ndash;0.4&nbsp;mm for Newton, and its motion error is 10&ndash;110%, against Newton&rsquo;s 2&ndash;11%. Its contact also rests on far fewer points than Newton&rsquo;s: 6&ndash;8 across both fingertips on the beam; on the screw PhysX reports 13&ndash;24, but only 5&ndash;12 carry force.</li>
+          </ul>
+          <div class="perf-table-wrap">
+            <table class="perf-table tuned-table">
+              <caption>Beam: 10&nbsp;N grip target per fingertip, three 0.08&nbsp;N pushes down; values are thumb / index</caption>
+              <thead><tr><th scope="col">Run</th><th scope="col">Setting</th><th scope="col">Object</th><th scope="col">Fingertip stiffness (N/mm)</th><th scope="col">Grip (N)</th><th scope="col">CoP error (mm)</th><th scope="col">Motion error</th></tr></thead>
+              <tbody>
+              <tr class="ours"><th scope="row">Newton (ours)</th><td>friction ratio 10, as in the video</td><td>held</td><td>17.5</td><td>8.8 / 9.0</td><td>0.23 / 0.43</td><td>3% / 11%</td></tr>
+              <tr><th scope="row">mjlab, as shipped</th><td>fingertip time constant 0.06 s, friction ratio 10</td><td>held</td><td>0.75</td><td>2.3 / 2.4</td><td>2.79 / 3.16</td><td>40% / 80%</td></tr>
+              <tr><th scope="row">mjlab, friction ratio 100</th><td>friction ratio 100</td><td>held</td><td>0.76</td><td>2.5 / 2.6</td><td>1.90 / 3.80</td><td>88% / 109%</td></tr>
+              <tr><th scope="row">mjlab, stiffer fingertip (0.02 s)</th><td>fingertip time constant 0.02 s, friction ratio 100</td><td>held</td><td>1.6</td><td>4.9 / 5.0</td><td>1.53 / 1.38</td><td>93% / 76%</td></tr>
+              <tr><th scope="row">mjlab, stiffest fingertip tried (0.01 s)</th><td>fingertip time constant 0.01 s, friction ratio 100</td><td>held</td><td>2.3</td><td>6.2 / 6.3</td><td>1.40 / 0.83</td><td>77% / 68%</td></tr>
+              <tr><th scope="row">mjlab, fingertip and object 0.01 s</th><td>fingertip and object time constant 0.01 s, friction ratio 100</td><td>held</td><td>5.9</td><td>8.0 / 8.1</td><td>1.01 / 0.67</td><td>41% / 46%</td></tr>
+              <tr><th scope="row">mjlab, fingertip and object 0.005 s at 480 Hz</th><td>fingertip and object time constant 0.005 s, 480 Hz physics step, friction ratio 100</td><td>held</td><td>20.6</td><td>8.9 / 9.1</td><td>0.45 / 0.33</td><td>16% / 47%</td></tr>
+              <tr><th scope="row">mjlab, fingertip and object 0.0025 s at 960 Hz</th><td>fingertip and object time constant 0.0025 s, 960 Hz physics step, friction ratio 100</td><td>held</td><td>40.2</td><td>9.4 / 9.6</td><td>0.24 / 0.45</td><td>20% / 67%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, as shipped</th><td>contact stiffness 280 N/m</td><td>dropped at 1.6&nbsp;s</td><td>0.17</td><td>0.7 / 0.8</td><td>1.82 / 2.23</td><td>98% / 14%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 64 solver iterations</th><td>contact stiffness 280 N/m, 64 position iterations (TacMap ships 8)</td><td>dropped at 1.8&nbsp;s</td><td>0.76</td><td>2.6 / 2.7</td><td>1.36 / 0.89</td><td>18% / 77%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 2,000 N/m</th><td>contact stiffness 2,000 N/m, 64 position iterations</td><td>dropped at 1.8&nbsp;s</td><td>3.6</td><td>6.1 / 6.2</td><td>1.10 / 0.61</td><td>10% / 62%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 5,000 N/m</th><td>contact stiffness 5,000 N/m, 64 position iterations</td><td>dropped at 3.1&nbsp;s</td><td>6.6</td><td>7.5 / 7.7</td><td>1.01 / 0.52</td><td>37% / 53%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 20,000 N/m</th><td>contact stiffness 20,000 N/m, 64 position iterations</td><td>dropped at 5.8&nbsp;s</td><td>15.8</td><td>8.6 / 8.7</td><td>1.11 / 0.56</td><td>110% / 27%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 5,000 N/m, friction 1.0</th><td>contact stiffness 5,000 N/m, 64 position iterations, friction 1.0 (TacMap ships 0.5)</td><td>dropped at 6.2&nbsp;s</td><td>7.0</td><td>7.6 / 7.7</td><td>0.68 / 0.67</td><td>19% / 34%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 20,000 N/m, friction 1.0</th><td>contact stiffness 20,000 N/m, 64 position iterations, friction 1.0 (TacMap ships 0.5)</td><td>dropped at 6.1&nbsp;s</td><td>17.0</td><td>8.5 / 8.6</td><td>1.13 / 0.65</td><td>57% / 44%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="perf-table-wrap">
+            <table class="perf-table tuned-table">
+              <caption>Screw: 3&nbsp;N grip target per fingertip; values are thumb / index</caption>
+              <thead><tr><th scope="col">Run</th><th scope="col">Setting</th><th scope="col">Object</th><th scope="col">Fingertip stiffness (N/mm)</th><th scope="col">Grip (N)</th><th scope="col">CoP error (mm)</th><th scope="col">Motion error</th></tr></thead>
+              <tbody>
+              <tr class="ours"><th scope="row">Newton (ours)</th><td>friction ratio 10, as in the video</td><td>held</td><td>1.7</td><td>1.2 / 1.3</td><td>0.20 / 0.27</td><td>2% / 2%</td></tr>
+              <tr><th scope="row">mjlab, as shipped</th><td>fingertip time constant 0.06 s, friction ratio 10</td><td>dropped at 2.4&nbsp;s</td><td>0.65</td><td>0.4 / 0.5</td><td>0.91 / 1.48</td><td>11% / 69%</td></tr>
+              <tr><th scope="row">mjlab, friction ratio 100</th><td>friction ratio 100</td><td>dropped at 3.3&nbsp;s</td><td>0.66</td><td>0.7 / 0.8</td><td>1.09 / 1.25</td><td>66% / 29%</td></tr>
+              <tr><th scope="row">mjlab, stiffer fingertip (0.02 s)</th><td>fingertip time constant 0.02 s, friction ratio 100</td><td>dropped at 9.5&nbsp;s</td><td>2.5</td><td>0.9 / 1.0</td><td>0.93 / 1.03</td><td>21% / 48%</td></tr>
+              <tr><th scope="row">mjlab, stiffest fingertip tried (0.01 s)</th><td>fingertip time constant 0.01 s, friction ratio 100</td><td>held</td><td>3.5</td><td>1.3 / 1.4</td><td>0.72 / 0.96</td><td>14% / 48%</td></tr>
+              <tr><th scope="row">mjlab, fingertip and object 0.01 s</th><td>fingertip and object time constant 0.01 s, friction ratio 100</td><td>held</td><td>5.7</td><td>1.9 / 1.9</td><td>0.84 / 0.82</td><td>9% / 41%</td></tr>
+              <tr><th scope="row">mjlab, fingertip and object 0.005 s at 480 Hz</th><td>fingertip and object time constant 0.005 s, 480 Hz physics step, friction ratio 100</td><td>held</td><td>17.6</td><td>2.4 / 2.5</td><td>0.65 / 0.61</td><td>100% / 46%</td></tr>
+              <tr><th scope="row">mjlab, fingertip and object 0.0025 s at 960 Hz</th><td>fingertip and object time constant 0.0025 s, 960 Hz physics step, friction ratio 100</td><td>held</td><td>67.5</td><td>2.7 / 2.8</td><td>0.55 / 0.35</td><td>&ndash; / 100%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, as shipped</th><td>contact stiffness 280 N/m</td><td>dropped at 1.4&nbsp;s</td><td>0.18</td><td>&ndash;</td><td>0.98 / 1.24</td><td>63% / 81%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 64 solver iterations</th><td>contact stiffness 280 N/m, 64 position iterations (TacMap ships 8)</td><td>dropped at 1.4&nbsp;s</td><td>0.64</td><td>&ndash;</td><td>0.63 / 1.22</td><td>38% / 84%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 2,000 N/m</th><td>contact stiffness 2,000 N/m, 64 position iterations</td><td>dropped at 1.6&nbsp;s</td><td>2.9</td><td>0.0 / 0.1</td><td>0.82 / 1.56</td><td>16% / 40%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 5,000 N/m</th><td>contact stiffness 5,000 N/m, 64 position iterations</td><td>dropped at 3.1&nbsp;s</td><td>4.5</td><td>1.8 / 1.9</td><td>0.93 / 1.04</td><td>93% / 24%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 20,000 N/m</th><td>contact stiffness 20,000 N/m, 64 position iterations</td><td>dropped at 3.3&nbsp;s</td><td>7.4</td><td>1.9 / 2.0</td><td>0.73 / 1.07</td><td>74% / 86%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 5,000 N/m, friction 1.0</th><td>contact stiffness 5,000 N/m, 64 position iterations, friction 1.0 (TacMap ships 0.5)</td><td>dropped at 3.2&nbsp;s</td><td>4.3</td><td>1.8 / 2.0</td><td>0.92 / 1.21</td><td>69% / 32%</td></tr>
+              <tr><th scope="row">PhysX + TacMap, 20,000 N/m, friction 1.0</th><td>contact stiffness 20,000 N/m, 64 position iterations, friction 1.0 (TacMap ships 0.5)</td><td>dropped at 3.5&nbsp;s</td><td>7.1</td><td>2.0 / 2.1</td><td>0.61 / 1.32</td><td>76% / 17%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="sx-note"><b>Fingertip stiffness:</b> measured force per mm of fingertip travel as the grip closes, not the material setting. <b>Grip:</b> each fingertip&rsquo;s median contact force from 1.5&nbsp;s to the drop or the end (after an early drop, only the release). <b>CoP error:</b> mean distance between the sim physics and tactile CoPs. <b>Motion error:</b> how far, in percent, the tactile CoP&rsquo;s motion along the object differs from the sim physics CoP&rsquo;s. For a dropped object, values cover only the time it was held.</p>
+        </details>
+
+        <details id="faq-speed" class="faq">
+          <summary>How fast is it?</summary>
+          <p>Fast enough to tractably train RL policies! On our in-hand rotation task, with five 240&times;240 fingertip maps read every policy step on one RTX 6000 Ada (48&nbsp;GB), at 2,048 worlds Newton with our tactile simulation, compared with TacMap on PhysX (TacSL on PhysX runs out of memory at 2,048 worlds):</p>
+          <ul>
+            <li>runs a full simulation step 5.4&times; faster,</li>
+            <li>samples the tactile maps 23&times; faster,</li>
+            <li>and uses 19% less GPU memory.</li>
+          </ul>
+      <div class="perf" data-perf="data/benchmarks/performance.json?v=1">
+        <p class="perf-at"></p>
+        <div class="pair perf-charts">
+          <figure class="panel chart" data-chart="throughput">
+            <h3>Throughput as worlds are added</h3>
+            <ul class="chart-legend" aria-label="Legend">
+              <li><span class="key key-ours" aria-hidden="true"></span>Newton (ours)</li>
+              <li><span class="key key-base" aria-hidden="true"></span>PhysX + TacMap</li>
+              <li data-series="tacsl" hidden><span class="key key-tsl" aria-hidden="true"></span>PhysX + TacSL<span class="prelim-tag" hidden> (preliminary)</span></li>
+              <li data-series="mjlab" hidden><span class="key key-mj" aria-hidden="true"></span>mjlab on MuJoCo</li>
+            </ul>
+            <div class="chart-plot"></div>
+            <figcaption>World-steps per second; labels give Newton&rsquo;s speed-up. TacMap levels off near 790 as its tactile sampling grows from 52% of each step at 64 worlds to 95% at 2,048. Bars span the fastest and slowest of up to three runs.</figcaption>
+          </figure>
+          <figure class="panel chart" data-chart="memory">
+            <h3>GPU memory as worlds are added</h3>
+            <ul class="chart-legend" aria-label="Legend">
+              <li><span class="key key-ours" aria-hidden="true"></span>Newton (ours)</li>
+              <li><span class="key key-base" aria-hidden="true"></span>PhysX + TacMap</li>
+              <li data-series="tacsl" hidden><span class="key key-tsl" aria-hidden="true"></span>PhysX + TacSL<span class="prelim-tag" hidden> (preliminary)</span></li>
+              <li data-series="mjlab" hidden><span class="key key-mj" aria-hidden="true"></span>mjlab on MuJoCo</li>
+            </ul>
+            <div class="chart-plot"></div>
+            <figcaption>GPU memory the environment adds; labels give Newton&rsquo;s difference from TacMap. Newton uses more below 1,024 worlds. Newton and TacMap run out of memory at 4,096 worlds on the 48&nbsp;GB card, TacSL at 2,048.</figcaption>
+          </figure>
+        </div>
+      </div>
+        </details>
+
+
+
+      </section>
+
+      <section class="prose refs" id="references" aria-labelledby="refs-h">
+        <h2 id="refs-h">References</h2>
+        <ol class="ref-list">
+          <li id="ref-elandt">R.&nbsp;Elandt, E.&nbsp;Drumwright, M.&nbsp;Sherman and A.&nbsp;Ruina. A pressure field model for fast, robust approximation of net contact force and moment between nominally rigid objects. <em>IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)</em>, 2019. <a href="https://arxiv.org/abs/1904.11433">arXiv:1904.11433</a></li>
+          <li id="ref-tacmap">L.&nbsp;Su, Z.&nbsp;Peng, R.&nbsp;Ren, S.&nbsp;Mao, J.&nbsp;Du, K.&nbsp;Zhang and X.&nbsp;Zhu. Tacmap: Bridging the tactile sim-to-real gap via geometry-consistent penetration depth map. arXiv preprint, 2026. <a href="https://arxiv.org/abs/2602.21625">arXiv:2602.21625</a>. Code: <a href="https://github.com/sharpa-robotics/sharpa-tacmap">sharpa-robotics/sharpa-tacmap</a></li>
+          <li id="ref-mjlab">K.&nbsp;Zakka, Q.&nbsp;Liao, B.&nbsp;Yi, L.&nbsp;Le&nbsp;Lay, K.&nbsp;Sreenath and P.&nbsp;Abbeel. mjlab: A lightweight framework for GPU-accelerated robot learning. arXiv preprint, 2026. <a href="https://arxiv.org/abs/2601.22074">arXiv:2601.22074</a>. Tactile sensor: <a href="https://github.com/mujocolab/mjlab/blob/main/src/mjlab/sensor/tactile_sensor.py">mjlab/sensor/tactile_sensor.py</a></li>
+          <li id="ref-sdfhydro">L.&nbsp;R&ouml;stel, Y.&nbsp;Liu, J.&nbsp;Yin, M.&nbsp;A.&nbsp;Zamora&nbsp;Mora, M.&nbsp;Macklin, P.&nbsp;Reist and T.&nbsp;Widmer. GPU-accelerated hydroelastic contact via signed distance fields. <em>IEEE ICRA Workshop on Generalizable Contact-Rich Robotics: Control and Representation</em>, 2026. <a href="https://openreview.net/forum?id=ogndqznZyY">OpenReview</a>, <a href="https://openreview.net/pdf?id=ogndqznZyY">PDF</a></li>
+          <li id="ref-tacsl">I.&nbsp;Akinola, J.&nbsp;Xu, J.&nbsp;Carius, D.&nbsp;Fox and Y.&nbsp;Narang. TacSL: A library for visuotactile sensor simulation and learning. <em>IEEE Transactions on Robotics</em>, 2025. <a href="https://arxiv.org/abs/2408.06506">arXiv:2408.06506</a></li>
+          <li id="ref-mujoco">E.&nbsp;Todorov, T.&nbsp;Erez and Y.&nbsp;Tassa. MuJoCo: A physics engine for model-based control. <em>IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)</em>, 2012.</li>
+          <li id="ref-physx">NVIDIA. PhysX SDK. <a href="https://github.com/NVIDIA-Omniverse/PhysX">NVIDIA-Omniverse/PhysX</a></li>
+          <li id="ref-hydroshear">A.&nbsp;Dang, J.&nbsp;Lee <em>et al.</em> HydroShear: Hydroelastic shear simulation for tactile sim-to-real reinforcement learning. <em>Robotics: Science and Systems (RSS)</em>, 2026. <a href="https://arxiv.org/abs/2603.00446">arXiv:2603.00446</a></li>
+          <li id="ref-hetouch">D.&nbsp;P.&nbsp;Leins, F.&nbsp;Patzelt and R.&nbsp;Haschke. HydroelasticTouch: Simulation of tactile sensors with hydroelastic contact surfaces. arXiv preprint, 2025. <a href="https://arxiv.org/abs/2501.08077">arXiv:2501.08077</a></li>
+          <li id="ref-fmb">J.&nbsp;Luo, C.&nbsp;Xu, F.&nbsp;Liu, L.&nbsp;Tan, Z.&nbsp;Lin, J.&nbsp;Wu, P.&nbsp;Abbeel and S.&nbsp;Levine. FMB: A functional manipulation benchmark for generalizable robotic learning. <em>The International Journal of Robotics Research</em>, 2024. <a href="https://arxiv.org/abs/2401.08553">arXiv:2401.08553</a></li>
+          <li id="ref-mano">J.&nbsp;Romero, D.&nbsp;Tzionas and M.&nbsp;J.&nbsp;Black. Embodied hands: Modeling and capturing hands and bodies together. <em>ACM Transactions on Graphics (Proc. SIGGRAPH Asia)</em>, 36(6), 2017. <a href="https://arxiv.org/abs/2201.02610">arXiv:2201.02610</a></li>
+        </ol>
+      </section>
+    </article>
+  </main>
+
+
+  <script type="module" src="assets/js/content.js?v=14"></script>
+  <script type="module" src="assets/js/perf.js?v=4"></script>
+  <script type="module" src="assets/js/accuracy.js?v=1"></script>
+  <script type="module" src="assets/js/overview.js?v=3"></script>
+  <script type="module" src="assets/js/splitfig.js?v=2"></script>
+  <script type="module" src="assets/js/method.js?v=1"></script>
+  <script type="module" src="assets/js/calib.js?v=2"></script>
+  <script type="module" src="assets/js/diverge.js?v=8"></script>
+  <script type="module" src="assets/js/clip.js?v=1"></script>
+  <script type="module" src="assets/js/stabilize.js?v=1"></script>
+  <script type="module" src="assets/js/lego.js?v=7"></script>
+</body>
+</html>
